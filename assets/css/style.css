@@ -1,0 +1,94 @@
+/* Munda Fresh – custom styles on top of Bootstrap 5 */
+
+:root {
+  --mf-green: #2f7d32;
+  --mf-green-dark: #1f5a22;
+  --mf-cream: #faf7f0;
+  --mf-gold: #f2b544;
+  --bs-success: #2f7d32;
+  --bs-success-rgb: 47, 125, 50;
+  --bs-link-color: #2f7d32;
+  --bs-link-color-rgb: 47, 125, 50;
+  --bs-link-hover-color: #1f5a22;
+}
+
+body { background: var(--mf-cream); }
+
+.btn-success { --bs-btn-bg: var(--mf-green); --bs-btn-border-color: var(--mf-green); --bs-btn-hover-bg: var(--mf-green-dark); --bs-btn-hover-border-color: var(--mf-green-dark); --bs-btn-active-bg: var(--mf-green-dark); }
+.btn-outline-success { --bs-btn-color: var(--mf-green); --bs-btn-border-color: var(--mf-green); --bs-btn-hover-bg: var(--mf-green); --bs-btn-hover-border-color: var(--mf-green); --bs-btn-active-bg: var(--mf-green); }
+.text-success { color: var(--mf-green) !important; }
+
+.topbar { background: var(--mf-green-dark); color: #e6f2e6; }
+.currency-select { width: auto; padding-top: 0; padding-bottom: 0; font-size: .8rem; }
+
+/* ---------- Navbar search with live results ---------- */
+.nav-search { min-width: 260px; }
+.live-results { position: absolute; top: 100%; left: 0; right: 0; z-index: 1050; max-height: 360px; overflow-y: auto; }
+.live-results .list-group-item.active { background: #e8f3e8; color: inherit; border-color: rgba(0,0,0,.125); }
+
+#cart-count { transition: transform .2s; }
+#cart-count.bump { transform: translate(-50%, -50%) scale(1.4) !important; }
+
+/* ---------- Hero ---------- */
+.hero { background: linear-gradient(135deg, var(--mf-green) 0%, var(--mf-green-dark) 100%); color: #fff; }
+.hero-basket { font-size: 5.5rem; line-height: 1.25; filter: drop-shadow(0 10px 20px rgba(0,0,0,.25)); }
+
+/* ---------- Product cards ---------- */
+.product-card { border: 0; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.06); transition: transform .15s, box-shadow .15s; position: relative; }
+.product-card:hover { transform: translateY(-3px); box-shadow: 0 8px 22px rgba(0,0,0,.1); }
+.product-card img { object-fit: cover; }
+.product-card .card-title a:hover { color: var(--mf-green) !important; }
+.price { color: var(--mf-green-dark); font-weight: 700; }
+.stock-badge { position: absolute; top: 10px; left: 10px; }
+.wish-btn { position: absolute; top: 8px; right: 8px; background: rgba(255,255,255,.9); border-radius: 50%; width: 38px; height: 38px; padding: 0; color: #c0392b; }
+.wish-btn:hover, .wish-btn.active { background: #fff; color: #c0392b; }
+.wish-btn-inline.active { background: #fdecea; }
+.stars { color: #e0a800; white-space: nowrap; }
+
+.category-tile { border: 0; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.06); transition: transform .15s; }
+.category-tile:hover { transform: translateY(-3px); }
+
+.how-icon { width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 50%; background: #e3f1e3; color: var(--mf-green); display: flex; align-items: center; justify-content: center; font-size: 1.8rem; }
+
+.filter-card, .summary-card { border: 0; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+@media (min-width: 992px) { .filter-card, .summary-card { position: sticky; top: 90px; } }
+.card { border-radius: 12px; }
+
+.qty-input { width: 80px; }
+
+/* ---------- Star rating input (radio buttons shown as stars) ---------- */
+.star-input { display: inline-flex; flex-direction: row-reverse; border: 0; padding: 0; }
+.star-input legend { float: none; width: 100%; }
+.star-input input { position: absolute; opacity: 0; }
+.star-input label { font-size: 1.6rem; color: #ccc; cursor: pointer; padding: 0 2px; }
+.star-input input:checked ~ label, .star-input label:hover, .star-input label:hover ~ label { color: #e0a800; }
+.star-input input:focus-visible + label { outline: 2px solid var(--mf-green); border-radius: 4px; }
+
+/* ---------- Order tracking bar ---------- */
+.tracker { display: flex; list-style: none; padding: 0; margin: 0; counter-reset: step; }
+.tracker li { flex: 1; text-align: center; position: relative; color: #999; font-size: .9rem; }
+.tracker li::before { content: ""; position: absolute; top: 17px; left: -50%; width: 100%; height: 4px; background: #ddd; z-index: 0; }
+.tracker li:first-child::before { display: none; }
+.tracker li.done::before, .tracker li.current::before { background: var(--mf-green); }
+.tracker .dot { position: relative; z-index: 1; width: 38px; height: 38px; border-radius: 50%; background: #ddd; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+.tracker li.done .dot, .tracker li.current .dot { background: var(--mf-green); }
+.tracker li.current { color: var(--mf-green-dark); font-weight: 700; }
+.tracker li.done { color: #444; }
+.tracker .label { display: block; margin-top: 6px; }
+@media (max-width: 575px) { .tracker .label { font-size: .7rem; } }
+.history li { padding: 6px 0; border-bottom: 1px dashed #e3e3e3; }
+
+.confirm-tick { width: 80px; height: 80px; margin: auto; border-radius: 50%; background: var(--mf-green); color: #fff; font-size: 3rem; display: flex; align-items: center; justify-content: center; }
+
+/* ---------- Simulated phone for mobile money ---------- */
+.fake-phone { width: 250px; border-radius: 34px; padding: 46px 14px; background: #222; box-shadow: 0 12px 30px rgba(0,0,0,.25); }
+.fake-phone-screen { background: #f4f4f4; border-radius: 10px; padding: 16px; min-height: 260px; }
+.fake-phone.airtel_money .fake-phone-screen { border-top: 6px solid #e40000; }
+.fake-phone.tnm_mpamba .fake-phone-screen { border-top: 6px solid #00843d; }
+
+.pay-option small { opacity: .8; }
+
+/* ---------- Footer ---------- */
+.site-footer { background: #1d2b1e; color: #b9c7b9; }
+.site-footer a { color: #d9e6d9; text-decoration: none; }
+.site-footer a:hover { color: #fff; text-decoration: underline; }
