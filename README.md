@@ -115,4 +115,3 @@ See `tests/README.md`. The automated browser test makes 76 checks across the cus
 - [PHP Manual](https://www.php.net/manual/en/) – PDO, password hashing, sessions
 - [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/) – CSRF, XSS, password storage, file upload guidance
 - [MDN Web Docs](https://developer.mozilla.org/) – Fetch API and form validation
-- AI assistance: parts of the code and documentation were drafted with Claude (Anthropic), then reviewed, tested and explained by the author. _Edit this line to describe how you used it._
