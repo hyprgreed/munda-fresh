@@ -1,0 +1,567 @@
+-- =============================================================
+-- Munda Fresh – E-Commerce Database Script (MySQL / MariaDB)
+-- Author: Kumbukani Harawa
+-- Import into an empty database named munda_fresh (phpMyAdmin > Import)
+-- Demo logins:  admin@mundafresh.mw / Admin@123   (admin)
+--               chikondi@example.com / Customer@123 (customer)
+-- =============================================================
+
+SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
+
+DROP TABLE IF EXISTS order_status_history;
+DROP TABLE IF EXISTS order_items;
+DROP TABLE IF EXISTS orders;
+DROP TABLE IF EXISTS reviews;
+DROP TABLE IF EXISTS wishlist;
+DROP TABLE IF EXISTS products;
+DROP TABLE IF EXISTS categories;
+DROP TABLE IF EXISTS password_resets;
+DROP TABLE IF EXISTS coupons;
+DROP TABLE IF EXISTS currencies;
+DROP TABLE IF EXISTS users;
+
+SET FOREIGN_KEY_CHECKS = 1;
+
+-- ---------- Users (customers and admins) ----------
+CREATE TABLE users (
+  id INT NOT NULL AUTO_INCREMENT,
+  name VARCHAR(100) NOT NULL,
+  email VARCHAR(150) NOT NULL,
+  phone VARCHAR(20) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  role VARCHAR(10) NOT NULL DEFAULT 'customer',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_users_email (email),
+  CONSTRAINT chk_users_role CHECK (role IN ('customer','admin'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------- Password reset tokens (only a hash of the token is stored) ----------
+CREATE TABLE password_resets (
+  id INT NOT NULL AUTO_INCREMENT,
+  user_id INT NOT NULL,
+  token_hash CHAR(64) NOT NULL,
+  expires_at DATETIME NOT NULL,
+  used_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_resets_token (token_hash),
+  CONSTRAINT fk_resets_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------- Categories ----------
+CREATE TABLE categories (
+  id INT NOT NULL AUTO_INCREMENT,
+  name VARCHAR(80) NOT NULL,
+  slug VARCHAR(90) NOT NULL,
+  description VARCHAR(255) NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_categories_slug (slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------- Products ----------
+CREATE TABLE products (
+  id INT NOT NULL AUTO_INCREMENT,
+  category_id INT NOT NULL,
+  name VARCHAR(120) NOT NULL,
+  slug VARCHAR(140) NOT NULL,
+  description TEXT NULL,
+  price DECIMAL(10,2) NOT NULL,
+  unit VARCHAR(40) NOT NULL,
+  stock INT NOT NULL DEFAULT 0,
+  low_stock_threshold INT NOT NULL DEFAULT 5,
+  image VARCHAR(255) NULL,
+  is_active TINYINT NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_products_slug (slug),
+  KEY idx_products_category (category_id),
+  KEY idx_products_price (price),
+  CONSTRAINT fk_products_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT,
+  CONSTRAINT chk_products_price CHECK (price >= 0),
+  CONSTRAINT chk_products_stock CHECK (stock >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------- Coupons / discount codes ----------
+CREATE TABLE coupons (
+  id INT NOT NULL AUTO_INCREMENT,
+  code VARCHAR(30) NOT NULL,
+  type VARCHAR(10) NOT NULL,
+  value DECIMAL(10,2) NOT NULL,
+  min_order DECIMAL(10,2) NOT NULL DEFAULT 0,
+  expires_at DATETIME NULL,
+  usage_limit INT NULL,
+  times_used INT NOT NULL DEFAULT 0,
+  is_active TINYINT NOT NULL DEFAULT 1,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_coupons_code (code),
+  CONSTRAINT chk_coupons_type CHECK (type IN ('percent','fixed'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------- Orders ----------
+CREATE TABLE orders (
+  id INT NOT NULL AUTO_INCREMENT,
+  order_number VARCHAR(20) NOT NULL,
+  user_id INT NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  subtotal DECIMAL(10,2) NOT NULL,
+  discount DECIMAL(10,2) NOT NULL DEFAULT 0,
+  delivery_fee DECIMAL(10,2) NOT NULL DEFAULT 0,
+  total DECIMAL(10,2) NOT NULL,
+  coupon_code VARCHAR(30) NULL,
+  delivery_name VARCHAR(100) NOT NULL,
+  delivery_phone VARCHAR(20) NOT NULL,
+  delivery_address VARCHAR(255) NOT NULL,
+  delivery_city VARCHAR(40) NOT NULL,
+  delivery_notes VARCHAR(255) NULL,
+  payment_method VARCHAR(20) NOT NULL,
+  payment_status VARCHAR(10) NOT NULL DEFAULT 'unpaid',
+  payment_phone VARCHAR(20) NULL,
+  payment_reference VARCHAR(40) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_orders_number (order_number),
+  KEY idx_orders_user (user_id),
+  KEY idx_orders_created (created_at),
+  CONSTRAINT fk_orders_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT,
+  CONSTRAINT chk_orders_status CHECK (status IN ('pending','paid','processing','out_for_delivery','delivered','cancelled')),
+  CONSTRAINT chk_orders_payment_method CHECK (payment_method IN ('airtel_money','tnm_mpamba')),
+  CONSTRAINT chk_orders_payment_status CHECK (payment_status IN ('unpaid','paid','failed'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------- Order lines (name and price copied so history never changes) ----------
+CREATE TABLE order_items (
+  id INT NOT NULL AUTO_INCREMENT,
+  order_id INT NOT NULL,
+  product_id INT NULL,
+  product_name VARCHAR(120) NOT NULL,
+  unit_price DECIMAL(10,2) NOT NULL,
+  quantity INT NOT NULL,
+  line_total DECIMAL(10,2) NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_items_order (order_id),
+  KEY idx_items_product (product_id),
+  CONSTRAINT fk_items_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+  CONSTRAINT fk_items_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL,
+  CONSTRAINT chk_items_qty CHECK (quantity > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------- Order status tracking ----------
+CREATE TABLE order_status_history (
+  id INT NOT NULL AUTO_INCREMENT,
+  order_id INT NOT NULL,
+  status VARCHAR(20) NOT NULL,
+  note VARCHAR(255) NULL,
+  changed_by INT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_history_order (order_id),
+  CONSTRAINT fk_history_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+  CONSTRAINT fk_history_user FOREIGN KEY (changed_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------- Reviews and ratings ----------
+CREATE TABLE reviews (
+  id INT NOT NULL AUTO_INCREMENT,
+  product_id INT NOT NULL,
+  user_id INT NOT NULL,
+  rating TINYINT NOT NULL,
+  comment TEXT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_reviews_user_product (product_id, user_id),
+  CONSTRAINT fk_reviews_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
+  CONSTRAINT fk_reviews_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT chk_reviews_rating CHECK (rating BETWEEN 1 AND 5)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------- Wishlist ----------
+CREATE TABLE wishlist (
+  user_id INT NOT NULL,
+  product_id INT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, product_id),
+  CONSTRAINT fk_wishlist_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_wishlist_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------- Currencies for multi-currency display (rate = value of 1 MWK) ----------
+CREATE TABLE currencies (
+  code CHAR(3) NOT NULL,
+  symbol VARCHAR(5) NOT NULL,
+  rate_from_mwk DECIMAL(12,6) NOT NULL,
+  is_default TINYINT NOT NULL DEFAULT 0,
+  PRIMARY KEY (code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- =============================================================
+-- Sample data
+-- =============================================================
+
+INSERT INTO users (id, name, email, phone, password_hash, role, created_at) VALUES
+(1, 'Munda Admin', 'admin@mundafresh.mw', '0999000001', '$2y$10$3DhK33bi6AN0PejMnJySYeCRg03xg1wbqh6Eicsyr2YC1alVQoLcu', 'admin', '2026-10-01 08:00:00'),
+(2, 'Chikondi Banda', 'chikondi@example.com', '0991234567', '$2y$10$oPaGdEE5IkPcXv6qElzQfOnyvCR4jzzEIdU9baBcf2WmAi8xXyDWm', 'customer', '2026-10-05 10:15:00'),
+(3, 'Thoko Phiri', 'thoko@example.com', '0881234567', '$2y$10$oPaGdEE5IkPcXv6qElzQfOnyvCR4jzzEIdU9baBcf2WmAi8xXyDWm', 'customer', '2026-10-12 14:20:00'),
+(4, 'Mphatso Mwale', 'mphatso@example.com', '0995556677', '$2y$10$oPaGdEE5IkPcXv6qElzQfOnyvCR4jzzEIdU9baBcf2WmAi8xXyDWm', 'customer', '2026-10-20 09:05:00'),
+(5, 'Grace Chirwa', 'grace@example.com', '0884443322', '$2y$10$oPaGdEE5IkPcXv6qElzQfOnyvCR4jzzEIdU9baBcf2WmAi8xXyDWm', 'customer', '2026-11-02 16:40:00');
+
+INSERT INTO categories (id, name, slug, description) VALUES
+(1, 'Vegetables', 'vegetables', 'Fresh vegetables harvested within 48 hours.'),
+(2, 'Fruits', 'fruits', 'Seasonal fruit from farms around Lilongwe and the lakeshore.'),
+(3, 'Grains & Legumes', 'grains-legumes', 'Maize, rice, beans and groundnuts, cleaned and packed.'),
+(4, 'Honey & Preserves', 'honey-preserves', 'Pure honey, jams and spreads made by local co-operatives.'),
+(5, 'Eggs & Dairy', 'eggs-dairy', 'Free-range eggs and fresh milk from Dowa and Mchinji.'),
+(6, 'Herbs & Spices', 'herbs-spices', 'Ginger, garlic, chillies and other kitchen essentials.');
+
+INSERT INTO products (id, category_id, name, slug, description, price, unit, stock, low_stock_threshold, image, is_active, created_at, updated_at) VALUES
+(1, 1, 'Tomatoes', 'tomatoes', 'Firm, ripe tomatoes from Nathenje. Ideal for ndiwo, stews and salads.', 2500.00, '1 kg', 120, 15, 'assets/img/products/tomatoes.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(2, 1, 'Red Onions', 'onions', 'Sweet red onions that store well for weeks in a cool, dry place.', 2200.00, '1 kg', 90, 15, 'assets/img/products/onions.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(3, 1, 'Irish Potatoes', 'irish-potatoes', 'Dedza highland potatoes, great for chips, boiling and mashing.', 9000.00, '5 kg bag', 40, 8, 'assets/img/products/irish-potatoes.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(4, 1, 'Rape (Mpiru) Leaves', 'rape-leaves', 'Tender rape leaves picked the morning of delivery.', 600.00, 'bunch', 60, 10, 'assets/img/products/rape-leaves.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(5, 1, 'Cabbage', 'cabbage', 'Large, tight green cabbage heads.', 1500.00, 'head', 35, 8, 'assets/img/products/cabbage.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(6, 1, 'Carrots', 'carrots', 'Crunchy, sweet carrots, washed and trimmed.', 2800.00, '1 kg', 50, 10, 'assets/img/products/carrots.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(7, 1, 'Green Peppers', 'green-peppers', 'Crisp green peppers for relishes and stir-fries.', 2000.00, '500 g', 6, 8, 'assets/img/products/green-peppers.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(8, 1, 'Pumpkin', 'pumpkin', 'Whole orange pumpkins, about 3 kg each.', 3500.00, 'each', 20, 5, 'assets/img/products/pumpkin.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(9, 2, 'Bananas', 'bananas', 'Sweet Thyolo bananas, delivered just ripe.', 3000.00, 'bunch of 12', 45, 8, 'assets/img/products/bananas.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(10, 2, 'Mangoes', 'mangoes', 'Juicy seasonal mangoes from Salima.', 2400.00, '6 pieces', 70, 10, 'assets/img/products/mangoes.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(11, 2, 'Avocados', 'avocados', 'Creamy avocados, ready to eat in 1–2 days.', 2000.00, '4 pieces', 4, 6, 'assets/img/products/avocados.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(12, 2, 'Oranges', 'oranges', 'Sweet, juicy oranges, high in vitamin C.', 3200.00, '2 kg', 38, 8, 'assets/img/products/oranges.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(13, 2, 'Pineapple', 'pineapple', 'Golden pineapples with a strong, sweet aroma.', 2500.00, 'each', 25, 5, 'assets/img/products/pineapple.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(14, 2, 'Watermelon', 'watermelon', 'Large watermelons, perfect for hot afternoons.', 5000.00, 'each', 12, 4, 'assets/img/products/watermelon.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(15, 3, 'Maize Grain', 'maize-grain', 'Clean white maize grain for milling into ufa.', 9500.00, '10 kg', 80, 10, 'assets/img/products/maize-grain.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(16, 3, 'Fresh Green Maize', 'green-maize', 'Tender green maize for roasting or boiling.', 2400.00, '6 cobs', 30, 8, 'assets/img/products/green-maize.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(17, 3, 'Kilombero Rice', 'kilombero-rice', 'Fragrant Kilombero rice from Karonga.', 14500.00, '5 kg', 28, 6, 'assets/img/products/kilombero-rice.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(18, 3, 'Groundnuts (Shelled)', 'groundnuts', 'Shelled Chalimbana groundnuts, sorted and cleaned.', 4500.00, '1 kg', 55, 10, 'assets/img/products/groundnuts.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(19, 3, 'Red Kidney Beans', 'red-beans', 'Dry red beans that cook soft and creamy.', 4200.00, '1 kg', 3, 8, 'assets/img/products/red-beans.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(20, 3, 'Soya Beans', 'soya-beans', 'High-protein soya beans for soya pieces, milk or porridge.', 5000.00, '2 kg', 40, 8, 'assets/img/products/soya-beans.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(21, 4, 'Pure Honey', 'pure-honey', 'Raw honey from Nkhotakota beekeepers. Nothing added.', 6500.00, '500 g jar', 33, 6, 'assets/img/products/pure-honey.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(22, 4, 'Peanut Butter', 'peanut-butter', 'Smooth peanut butter made from roasted groundnuts.', 4800.00, '400 g jar', 26, 6, 'assets/img/products/peanut-butter.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(23, 4, 'Mango Jam', 'mango-jam', 'Homemade mango jam with a hint of lemon.', 4000.00, '400 g jar', 18, 5, 'assets/img/products/mango-jam.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(24, 5, 'Free-Range Eggs', 'eggs-tray', 'Brown free-range eggs collected daily.', 7500.00, 'tray of 30', 22, 5, 'assets/img/products/eggs-tray.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(25, 5, 'Fresh Milk', 'fresh-milk', 'Pasteurised whole milk from Dowa dairy farmers.', 1800.00, '1 litre', 30, 8, 'assets/img/products/fresh-milk.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(26, 6, 'Fresh Ginger', 'ginger', 'Fresh, fiery ginger root for tea and cooking.', 1800.00, '250 g', 40, 8, 'assets/img/products/ginger.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(27, 6, 'Garlic', 'garlic', 'Plump garlic bulbs with strong flavour.', 2500.00, '250 g', 35, 8, 'assets/img/products/garlic.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00'),
+(28, 6, 'Hot Chillies', 'chillies', 'Bird''s eye chillies for making hot sauce (pili pili).', 1200.00, '250 g', 50, 8, 'assets/img/products/chillies.webp', 1, '2026-10-01 08:00:00', '2026-10-01 08:00:00');
+
+INSERT INTO coupons (code, type, value, min_order, expires_at, usage_limit, times_used, is_active) VALUES
+('WELCOME10', 'percent', 10.00, 10000.00, '2026-12-31 23:59:59', 100, 3, 1),
+('FRESH2000', 'fixed', 2000.00, 20000.00, '2026-12-31 23:59:59', 50, 1, 1),
+('XMAS15', 'percent', 15.00, 30000.00, '2026-12-26 23:59:59', 30, 0, 1);
+
+INSERT INTO currencies (code, symbol, rate_from_mwk, is_default) VALUES
+('MWK', 'MK', 1, 1),
+('USD', '$', 0.000577, 0),
+('ZAR', 'R', 0.0104, 0);
+
+INSERT INTO orders (id, order_number, user_id, status, subtotal, discount, delivery_fee, total, coupon_code, delivery_name, delivery_phone, delivery_address, delivery_city, delivery_notes, payment_method, payment_status, payment_phone, payment_reference, created_at, updated_at) VALUES
+(1, 'MF-261106-0001', 3, 'delivered', 27000.00, 0.00, 2500.00, 29500.00, NULL, 'Thoko Phiri', '0881234567', 'Chilambula Road, Area 9', 'Lilongwe', NULL, 'airtel_money', 'paid', '0881234567', 'AM261106483452', '2026-11-06 15:41:00', '2026-11-06 15:41:00'),
+(2, 'MF-261107-0002', 2, 'delivered', 18000.00, 0.00, 2500.00, 20500.00, NULL, 'Chikondi Banda', '0991234567', 'Area 47, Sector 3, House 12', 'Lilongwe', NULL, 'tnm_mpamba', 'paid', '0991234567', 'MP261107173248', '2026-11-07 17:13:00', '2026-11-07 17:13:00'),
+(3, 'MF-261107-0003', 3, 'delivered', 24100.00, 0.00, 2500.00, 26600.00, NULL, 'Thoko Phiri', '0881234567', 'Chilambula Road, Area 9', 'Lilongwe', NULL, 'airtel_money', 'paid', '0881234567', 'AM261107705136', '2026-11-07 10:35:00', '2026-11-07 10:35:00'),
+(4, 'MF-261108-0004', 5, 'delivered', 4500.00, 0.00, 6000.00, 10500.00, NULL, 'Grace Chirwa', '0884443322', 'Katoto, Plot 21', 'Mzuzu', NULL, 'tnm_mpamba', 'paid', '0884443322', 'MP261108539499', '2026-11-08 09:14:00', '2026-11-08 09:14:00'),
+(5, 'MF-261108-0005', 3, 'cancelled', 21400.00, 0.00, 2500.00, 23900.00, NULL, 'Thoko Phiri', '0881234567', 'Chilambula Road, Area 9', 'Lilongwe', NULL, 'airtel_money', 'unpaid', '0881234567', NULL, '2026-11-08 17:07:00', '2026-11-08 17:07:00'),
+(6, 'MF-261109-0006', 2, 'delivered', 4200.00, 0.00, 2500.00, 6700.00, NULL, 'Chikondi Banda', '0991234567', 'Area 47, Sector 3, House 12', 'Lilongwe', NULL, 'airtel_money', 'paid', '0991234567', 'AM261109620528', '2026-11-09 17:45:00', '2026-11-09 17:45:00'),
+(7, 'MF-261110-0007', 5, 'delivered', 15700.00, 0.00, 6000.00, 21700.00, NULL, 'Grace Chirwa', '0884443322', 'Katoto, Plot 21', 'Mzuzu', NULL, 'tnm_mpamba', 'paid', '0884443322', 'MP261110650708', '2026-11-10 14:29:00', '2026-11-10 14:29:00'),
+(8, 'MF-261110-0008', 5, 'delivered', 27400.00, 0.00, 6000.00, 33400.00, NULL, 'Grace Chirwa', '0884443322', 'Katoto, Plot 21', 'Mzuzu', NULL, 'airtel_money', 'paid', '0884443322', 'AM261110612714', '2026-11-10 14:46:00', '2026-11-10 14:46:00'),
+(9, 'MF-261110-0009', 5, 'delivered', 5400.00, 0.00, 6000.00, 11400.00, NULL, 'Grace Chirwa', '0884443322', 'Katoto, Plot 21', 'Mzuzu', NULL, 'tnm_mpamba', 'paid', '0884443322', 'MP261110456644', '2026-11-10 09:42:00', '2026-11-10 09:42:00'),
+(10, 'MF-261111-0010', 4, 'delivered', 39900.00, 0.00, 5000.00, 44900.00, NULL, 'Mphatso Mwale', '0995556677', 'Namiwawa, Off Kamuzu Highway', 'Blantyre', NULL, 'tnm_mpamba', 'paid', '0995556677', 'MP261111778563', '2026-11-11 18:31:00', '2026-11-11 18:31:00'),
+(11, 'MF-261111-0011', 5, 'delivered', 29800.00, 0.00, 6000.00, 35800.00, NULL, 'Grace Chirwa', '0884443322', 'Katoto, Plot 21', 'Mzuzu', NULL, 'tnm_mpamba', 'paid', '0884443322', 'MP261111161818', '2026-11-11 13:45:00', '2026-11-11 13:45:00'),
+(12, 'MF-261111-0012', 3, 'delivered', 6200.00, 0.00, 2500.00, 8700.00, NULL, 'Thoko Phiri', '0881234567', 'Chilambula Road, Area 9', 'Lilongwe', NULL, 'airtel_money', 'paid', '0881234567', 'AM261111571007', '2026-11-11 13:08:00', '2026-11-11 13:08:00'),
+(13, 'MF-261112-0013', 4, 'delivered', 28400.00, 0.00, 5000.00, 33400.00, NULL, 'Mphatso Mwale', '0995556677', 'Namiwawa, Off Kamuzu Highway', 'Blantyre', NULL, 'airtel_money', 'paid', '0995556677', 'AM261112258252', '2026-11-12 11:52:00', '2026-11-12 11:52:00'),
+(14, 'MF-261112-0014', 2, 'delivered', 11800.00, 0.00, 2500.00, 14300.00, NULL, 'Chikondi Banda', '0991234567', 'Area 47, Sector 3, House 12', 'Lilongwe', NULL, 'airtel_money', 'paid', '0991234567', 'AM261112375509', '2026-11-12 11:09:00', '2026-11-12 11:09:00'),
+(15, 'MF-261113-0015', 2, 'delivered', 23600.00, 0.00, 2500.00, 26100.00, NULL, 'Chikondi Banda', '0991234567', 'Area 47, Sector 3, House 12', 'Lilongwe', NULL, 'airtel_money', 'paid', '0991234567', 'AM261113578825', '2026-11-13 11:26:00', '2026-11-13 11:26:00'),
+(16, 'MF-261114-0016', 5, 'delivered', 12000.00, 0.00, 6000.00, 18000.00, NULL, 'Grace Chirwa', '0884443322', 'Katoto, Plot 21', 'Mzuzu', NULL, 'tnm_mpamba', 'paid', '0884443322', 'MP261114270187', '2026-11-14 15:25:00', '2026-11-14 15:25:00'),
+(17, 'MF-261114-0017', 2, 'cancelled', 600.00, 0.00, 2500.00, 3100.00, NULL, 'Chikondi Banda', '0991234567', 'Area 47, Sector 3, House 12', 'Lilongwe', NULL, 'airtel_money', 'unpaid', '0991234567', NULL, '2026-11-14 14:38:00', '2026-11-14 14:38:00'),
+(18, 'MF-261114-0018', 2, 'delivered', 9000.00, 0.00, 2500.00, 11500.00, NULL, 'Chikondi Banda', '0991234567', 'Area 47, Sector 3, House 12', 'Lilongwe', NULL, 'tnm_mpamba', 'paid', '0991234567', 'MP261114255766', '2026-11-14 14:39:00', '2026-11-14 14:39:00'),
+(19, 'MF-261115-0019', 4, 'delivered', 8400.00, 0.00, 5000.00, 13400.00, NULL, 'Mphatso Mwale', '0995556677', 'Namiwawa, Off Kamuzu Highway', 'Blantyre', NULL, 'tnm_mpamba', 'paid', '0995556677', 'MP261115427000', '2026-11-15 14:38:00', '2026-11-15 14:38:00'),
+(20, 'MF-261115-0020', 2, 'delivered', 32700.00, 0.00, 2500.00, 35200.00, NULL, 'Chikondi Banda', '0991234567', 'Area 47, Sector 3, House 12', 'Lilongwe', NULL, 'airtel_money', 'paid', '0991234567', 'AM261115315183', '2026-11-15 11:06:00', '2026-11-15 11:06:00'),
+(21, 'MF-261115-0021', 4, 'delivered', 5400.00, 0.00, 5000.00, 10400.00, NULL, 'Mphatso Mwale', '0995556677', 'Namiwawa, Off Kamuzu Highway', 'Blantyre', NULL, 'tnm_mpamba', 'paid', '0995556677', 'MP261115774147', '2026-11-15 11:44:00', '2026-11-15 11:44:00'),
+(22, 'MF-261117-0022', 4, 'delivered', 8600.00, 0.00, 5000.00, 13600.00, NULL, 'Mphatso Mwale', '0995556677', 'Namiwawa, Off Kamuzu Highway', 'Blantyre', NULL, 'tnm_mpamba', 'paid', '0995556677', 'MP261117767357', '2026-11-17 17:23:00', '2026-11-17 17:23:00'),
+(23, 'MF-261117-0023', 3, 'delivered', 14100.00, 0.00, 2500.00, 16600.00, NULL, 'Thoko Phiri', '0881234567', 'Chilambula Road, Area 9', 'Lilongwe', NULL, 'airtel_money', 'paid', '0881234567', 'AM261117309629', '2026-11-17 18:51:00', '2026-11-17 18:51:00'),
+(24, 'MF-261117-0024', 5, 'delivered', 5000.00, 0.00, 6000.00, 11000.00, NULL, 'Grace Chirwa', '0884443322', 'Katoto, Plot 21', 'Mzuzu', NULL, 'tnm_mpamba', 'paid', '0884443322', 'MP261117371764', '2026-11-17 14:46:00', '2026-11-17 14:46:00'),
+(25, 'MF-261118-0025', 4, 'delivered', 19200.00, 0.00, 5000.00, 24200.00, NULL, 'Mphatso Mwale', '0995556677', 'Namiwawa, Off Kamuzu Highway', 'Blantyre', NULL, 'airtel_money', 'paid', '0995556677', 'AM261118454143', '2026-11-18 16:51:00', '2026-11-18 16:51:00'),
+(26, 'MF-261119-0026', 5, 'delivered', 7200.00, 0.00, 6000.00, 13200.00, NULL, 'Grace Chirwa', '0884443322', 'Katoto, Plot 21', 'Mzuzu', NULL, 'tnm_mpamba', 'paid', '0884443322', 'MP261119938487', '2026-11-19 18:57:00', '2026-11-19 18:57:00'),
+(27, 'MF-261120-0027', 2, 'delivered', 17200.00, 0.00, 2500.00, 19700.00, NULL, 'Chikondi Banda', '0991234567', 'Area 47, Sector 3, House 12', 'Lilongwe', NULL, 'tnm_mpamba', 'paid', '0991234567', 'MP261120190963', '2026-11-20 10:58:00', '2026-11-20 10:58:00'),
+(28, 'MF-261120-0028', 5, 'delivered', 7500.00, 0.00, 6000.00, 13500.00, NULL, 'Grace Chirwa', '0884443322', 'Katoto, Plot 21', 'Mzuzu', NULL, 'airtel_money', 'paid', '0884443322', 'AM261120233209', '2026-11-20 16:25:00', '2026-11-20 16:25:00'),
+(29, 'MF-261120-0029', 2, 'delivered', 32900.00, 0.00, 2500.00, 35400.00, NULL, 'Chikondi Banda', '0991234567', 'Area 47, Sector 3, House 12', 'Lilongwe', NULL, 'airtel_money', 'paid', '0991234567', 'AM261120675311', '2026-11-20 11:37:00', '2026-11-20 11:37:00'),
+(30, 'MF-261121-0030', 3, 'delivered', 43500.00, 0.00, 2500.00, 46000.00, NULL, 'Thoko Phiri', '0881234567', 'Chilambula Road, Area 9', 'Lilongwe', NULL, 'airtel_money', 'paid', '0881234567', 'AM261121554882', '2026-11-21 09:00:00', '2026-11-21 09:00:00'),
+(31, 'MF-261121-0031', 3, 'delivered', 38200.00, 0.00, 2500.00, 40700.00, NULL, 'Thoko Phiri', '0881234567', 'Chilambula Road, Area 9', 'Lilongwe', NULL, 'tnm_mpamba', 'paid', '0881234567', 'MP261121670795', '2026-11-21 12:01:00', '2026-11-21 12:01:00'),
+(32, 'MF-261122-0032', 3, 'out_for_delivery', 50700.00, 0.00, 2500.00, 53200.00, NULL, 'Thoko Phiri', '0881234567', 'Chilambula Road, Area 9', 'Lilongwe', NULL, 'airtel_money', 'paid', '0881234567', 'AM261122657658', '2026-11-22 09:58:00', '2026-11-22 09:58:00'),
+(33, 'MF-261122-0033', 3, 'out_for_delivery', 2400.00, 0.00, 2500.00, 4900.00, NULL, 'Thoko Phiri', '0881234567', 'Chilambula Road, Area 9', 'Lilongwe', NULL, 'airtel_money', 'paid', '0881234567', 'AM261122738115', '2026-11-22 17:32:00', '2026-11-22 17:32:00'),
+(34, 'MF-261124-0034', 3, 'processing', 4500.00, 0.00, 2500.00, 7000.00, NULL, 'Thoko Phiri', '0881234567', 'Chilambula Road, Area 9', 'Lilongwe', NULL, 'tnm_mpamba', 'paid', '0881234567', 'MP261124815476', '2026-11-24 11:30:00', '2026-11-24 11:30:00'),
+(35, 'MF-261125-0035', 5, 'paid', 3500.00, 0.00, 6000.00, 9500.00, NULL, 'Grace Chirwa', '0884443322', 'Katoto, Plot 21', 'Mzuzu', NULL, 'tnm_mpamba', 'paid', '0884443322', 'MP261125144248', '2026-11-25 10:56:00', '2026-11-25 10:56:00'),
+(36, 'MF-261125-0036', 2, 'paid', 1800.00, 0.00, 2500.00, 4300.00, NULL, 'Chikondi Banda', '0991234567', 'Area 47, Sector 3, House 12', 'Lilongwe', NULL, 'tnm_mpamba', 'paid', '0991234567', 'MP261125441430', '2026-11-25 17:28:00', '2026-11-25 17:28:00'),
+(37, 'MF-261126-0037', 3, 'paid', 58000.00, 0.00, 2500.00, 60500.00, NULL, 'Thoko Phiri', '0881234567', 'Chilambula Road, Area 9', 'Lilongwe', NULL, 'tnm_mpamba', 'paid', '0881234567', 'MP261126227529', '2026-11-26 13:28:00', '2026-11-26 13:28:00'),
+(38, 'MF-261126-0038', 5, 'paid', 4800.00, 0.00, 6000.00, 10800.00, NULL, 'Grace Chirwa', '0884443322', 'Katoto, Plot 21', 'Mzuzu', NULL, 'tnm_mpamba', 'paid', '0884443322', 'MP261126176672', '2026-11-26 16:20:00', '2026-11-26 16:20:00');
+
+INSERT INTO order_items (id, order_id, product_id, product_name, unit_price, quantity, line_total) VALUES
+(1, 1, 3, 'Irish Potatoes', 9000.00, 3, 27000.00),
+(2, 2, 3, 'Irish Potatoes', 9000.00, 2, 18000.00),
+(3, 3, 2, 'Red Onions', 2200.00, 1, 2200.00),
+(4, 3, 27, 'Garlic', 2500.00, 3, 7500.00),
+(5, 3, 19, 'Red Kidney Beans', 4200.00, 3, 12600.00),
+(6, 3, 4, 'Rape (Mpiru) Leaves', 600.00, 3, 1800.00),
+(7, 4, 18, 'Groundnuts (Shelled)', 4500.00, 1, 4500.00),
+(8, 5, 18, 'Groundnuts (Shelled)', 4500.00, 1, 4500.00),
+(9, 5, 27, 'Garlic', 2500.00, 1, 2500.00),
+(10, 5, 22, 'Peanut Butter', 4800.00, 3, 14400.00),
+(11, 6, 19, 'Red Kidney Beans', 4200.00, 1, 4200.00),
+(12, 7, 12, 'Oranges', 3200.00, 1, 3200.00),
+(13, 7, 10, 'Mangoes', 2400.00, 3, 7200.00),
+(14, 7, 8, 'Pumpkin', 3500.00, 1, 3500.00),
+(15, 7, 26, 'Fresh Ginger', 1800.00, 1, 1800.00),
+(16, 8, 10, 'Mangoes', 2400.00, 3, 7200.00),
+(17, 8, 20, 'Soya Beans', 5000.00, 2, 10000.00),
+(18, 8, 3, 'Irish Potatoes', 9000.00, 1, 9000.00),
+(19, 8, 4, 'Rape (Mpiru) Leaves', 600.00, 2, 1200.00),
+(20, 9, 25, 'Fresh Milk', 1800.00, 3, 5400.00),
+(21, 10, 3, 'Irish Potatoes', 9000.00, 3, 27000.00),
+(22, 10, 27, 'Garlic', 2500.00, 3, 7500.00),
+(23, 10, 9, 'Bananas', 3000.00, 1, 3000.00),
+(24, 10, 16, 'Fresh Green Maize', 2400.00, 1, 2400.00),
+(25, 11, 22, 'Peanut Butter', 4800.00, 2, 9600.00),
+(26, 11, 12, 'Oranges', 3200.00, 1, 3200.00),
+(27, 11, 1, 'Tomatoes', 2500.00, 3, 7500.00),
+(28, 11, 15, 'Maize Grain', 9500.00, 1, 9500.00),
+(29, 12, 13, 'Pineapple', 2500.00, 2, 5000.00),
+(30, 12, 28, 'Hot Chillies', 1200.00, 1, 1200.00),
+(31, 13, 28, 'Hot Chillies', 1200.00, 2, 2400.00),
+(32, 13, 18, 'Groundnuts (Shelled)', 4500.00, 2, 9000.00),
+(33, 13, 9, 'Bananas', 3000.00, 3, 9000.00),
+(34, 13, 23, 'Mango Jam', 4000.00, 2, 8000.00),
+(35, 14, 22, 'Peanut Butter', 4800.00, 1, 4800.00),
+(36, 14, 8, 'Pumpkin', 3500.00, 2, 7000.00),
+(37, 15, 20, 'Soya Beans', 5000.00, 1, 5000.00),
+(38, 15, 19, 'Red Kidney Beans', 4200.00, 3, 12600.00),
+(39, 15, 11, 'Avocados', 2000.00, 3, 6000.00),
+(40, 16, 4, 'Rape (Mpiru) Leaves', 600.00, 1, 600.00),
+(41, 16, 16, 'Fresh Green Maize', 2400.00, 1, 2400.00),
+(42, 16, 21, 'Pure Honey', 6500.00, 1, 6500.00),
+(43, 16, 13, 'Pineapple', 2500.00, 1, 2500.00),
+(44, 17, 4, 'Rape (Mpiru) Leaves', 600.00, 1, 600.00),
+(45, 18, 3, 'Irish Potatoes', 9000.00, 1, 9000.00),
+(46, 19, 16, 'Fresh Green Maize', 2400.00, 2, 4800.00),
+(47, 19, 4, 'Rape (Mpiru) Leaves', 600.00, 2, 1200.00),
+(48, 19, 28, 'Hot Chillies', 1200.00, 2, 2400.00),
+(49, 20, 24, 'Free-Range Eggs', 7500.00, 3, 22500.00),
+(50, 20, 9, 'Bananas', 3000.00, 1, 3000.00),
+(51, 20, 16, 'Fresh Green Maize', 2400.00, 3, 7200.00),
+(52, 21, 25, 'Fresh Milk', 1800.00, 3, 5400.00),
+(53, 22, 12, 'Oranges', 3200.00, 1, 3200.00),
+(54, 22, 25, 'Fresh Milk', 1800.00, 3, 5400.00),
+(55, 23, 26, 'Fresh Ginger', 1800.00, 2, 3600.00),
+(56, 23, 8, 'Pumpkin', 3500.00, 3, 10500.00),
+(57, 24, 1, 'Tomatoes', 2500.00, 2, 5000.00),
+(58, 25, 12, 'Oranges', 3200.00, 1, 3200.00),
+(59, 25, 3, 'Irish Potatoes', 9000.00, 1, 9000.00),
+(60, 25, 8, 'Pumpkin', 3500.00, 2, 7000.00),
+(61, 26, 16, 'Fresh Green Maize', 2400.00, 3, 7200.00),
+(62, 27, 26, 'Fresh Ginger', 1800.00, 2, 3600.00),
+(63, 27, 23, 'Mango Jam', 4000.00, 1, 4000.00),
+(64, 27, 25, 'Fresh Milk', 1800.00, 2, 3600.00),
+(65, 27, 7, 'Green Peppers', 2000.00, 3, 6000.00),
+(66, 28, 24, 'Free-Range Eggs', 7500.00, 1, 7500.00),
+(67, 29, 26, 'Fresh Ginger', 1800.00, 3, 5400.00),
+(68, 29, 21, 'Pure Honey', 6500.00, 2, 13000.00),
+(69, 29, 5, 'Cabbage', 1500.00, 3, 4500.00),
+(70, 29, 20, 'Soya Beans', 5000.00, 2, 10000.00),
+(71, 30, 17, 'Kilombero Rice', 14500.00, 3, 43500.00),
+(72, 31, 7, 'Green Peppers', 2000.00, 1, 2000.00),
+(73, 31, 10, 'Mangoes', 2400.00, 3, 7200.00),
+(74, 31, 17, 'Kilombero Rice', 14500.00, 2, 29000.00),
+(75, 32, 15, 'Maize Grain', 9500.00, 3, 28500.00),
+(76, 32, 22, 'Peanut Butter', 4800.00, 2, 9600.00),
+(77, 32, 19, 'Red Kidney Beans', 4200.00, 3, 12600.00),
+(78, 33, 28, 'Hot Chillies', 1200.00, 2, 2400.00),
+(79, 34, 18, 'Groundnuts (Shelled)', 4500.00, 1, 4500.00),
+(80, 35, 8, 'Pumpkin', 3500.00, 1, 3500.00),
+(81, 36, 25, 'Fresh Milk', 1800.00, 1, 1800.00),
+(82, 37, 17, 'Kilombero Rice', 14500.00, 3, 43500.00),
+(83, 37, 8, 'Pumpkin', 3500.00, 1, 3500.00),
+(84, 37, 23, 'Mango Jam', 4000.00, 2, 8000.00),
+(85, 37, 9, 'Bananas', 3000.00, 1, 3000.00),
+(86, 38, 22, 'Peanut Butter', 4800.00, 1, 4800.00);
+
+INSERT INTO order_status_history (order_id, status, note, changed_by, created_at) VALUES
+(1, 'pending', 'Order placed', NULL, '2026-11-06 15:41:00'),
+(1, 'paid', 'Payment received (Airtel Money)', NULL, '2026-11-06 15:47:00'),
+(1, 'processing', 'Packing your order', 1, '2026-11-07 11:41:00'),
+(1, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-07 21:41:00'),
+(1, 'delivered', 'Delivered to customer', 1, '2026-11-08 07:41:00'),
+(2, 'pending', 'Order placed', NULL, '2026-11-07 17:13:00'),
+(2, 'paid', 'Payment received (TNM Mpamba)', NULL, '2026-11-07 17:19:00'),
+(2, 'processing', 'Packing your order', 1, '2026-11-08 13:13:00'),
+(2, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-08 23:13:00'),
+(2, 'delivered', 'Delivered to customer', 1, '2026-11-09 09:13:00'),
+(3, 'pending', 'Order placed', NULL, '2026-11-07 10:35:00'),
+(3, 'paid', 'Payment received (Airtel Money)', NULL, '2026-11-07 10:41:00'),
+(3, 'processing', 'Packing your order', 1, '2026-11-08 06:35:00'),
+(3, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-08 16:35:00'),
+(3, 'delivered', 'Delivered to customer', 1, '2026-11-09 02:35:00'),
+(4, 'pending', 'Order placed', NULL, '2026-11-08 09:14:00'),
+(4, 'paid', 'Payment received (TNM Mpamba)', NULL, '2026-11-08 09:20:00'),
+(4, 'processing', 'Packing your order', 1, '2026-11-09 05:14:00'),
+(4, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-09 15:14:00'),
+(4, 'delivered', 'Delivered to customer', 1, '2026-11-10 01:14:00'),
+(5, 'pending', 'Order placed', NULL, '2026-11-08 17:07:00'),
+(5, 'cancelled', 'Cancelled at customer request', NULL, '2026-11-08 17:13:00'),
+(6, 'pending', 'Order placed', NULL, '2026-11-09 17:45:00'),
+(6, 'paid', 'Payment received (Airtel Money)', NULL, '2026-11-09 17:51:00'),
+(6, 'processing', 'Packing your order', 1, '2026-11-10 13:45:00'),
+(6, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-10 23:45:00'),
+(6, 'delivered', 'Delivered to customer', 1, '2026-11-11 09:45:00'),
+(7, 'pending', 'Order placed', NULL, '2026-11-10 14:29:00'),
+(7, 'paid', 'Payment received (TNM Mpamba)', NULL, '2026-11-10 14:35:00'),
+(7, 'processing', 'Packing your order', 1, '2026-11-11 10:29:00'),
+(7, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-11 20:29:00'),
+(7, 'delivered', 'Delivered to customer', 1, '2026-11-12 06:29:00'),
+(8, 'pending', 'Order placed', NULL, '2026-11-10 14:46:00'),
+(8, 'paid', 'Payment received (Airtel Money)', NULL, '2026-11-10 14:52:00'),
+(8, 'processing', 'Packing your order', 1, '2026-11-11 10:46:00'),
+(8, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-11 20:46:00'),
+(8, 'delivered', 'Delivered to customer', 1, '2026-11-12 06:46:00'),
+(9, 'pending', 'Order placed', NULL, '2026-11-10 09:42:00'),
+(9, 'paid', 'Payment received (TNM Mpamba)', NULL, '2026-11-10 09:48:00'),
+(9, 'processing', 'Packing your order', 1, '2026-11-11 05:42:00'),
+(9, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-11 15:42:00'),
+(9, 'delivered', 'Delivered to customer', 1, '2026-11-12 01:42:00'),
+(10, 'pending', 'Order placed', NULL, '2026-11-11 18:31:00'),
+(10, 'paid', 'Payment received (TNM Mpamba)', NULL, '2026-11-11 18:37:00'),
+(10, 'processing', 'Packing your order', 1, '2026-11-12 14:31:00'),
+(10, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-13 00:31:00'),
+(10, 'delivered', 'Delivered to customer', 1, '2026-11-13 10:31:00'),
+(11, 'pending', 'Order placed', NULL, '2026-11-11 13:45:00'),
+(11, 'paid', 'Payment received (TNM Mpamba)', NULL, '2026-11-11 13:51:00'),
+(11, 'processing', 'Packing your order', 1, '2026-11-12 09:45:00'),
+(11, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-12 19:45:00'),
+(11, 'delivered', 'Delivered to customer', 1, '2026-11-13 05:45:00'),
+(12, 'pending', 'Order placed', NULL, '2026-11-11 13:08:00'),
+(12, 'paid', 'Payment received (Airtel Money)', NULL, '2026-11-11 13:14:00'),
+(12, 'processing', 'Packing your order', 1, '2026-11-12 09:08:00'),
+(12, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-12 19:08:00'),
+(12, 'delivered', 'Delivered to customer', 1, '2026-11-13 05:08:00'),
+(13, 'pending', 'Order placed', NULL, '2026-11-12 11:52:00'),
+(13, 'paid', 'Payment received (Airtel Money)', NULL, '2026-11-12 11:58:00'),
+(13, 'processing', 'Packing your order', 1, '2026-11-13 07:52:00'),
+(13, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-13 17:52:00'),
+(13, 'delivered', 'Delivered to customer', 1, '2026-11-14 03:52:00'),
+(14, 'pending', 'Order placed', NULL, '2026-11-12 11:09:00'),
+(14, 'paid', 'Payment received (Airtel Money)', NULL, '2026-11-12 11:15:00'),
+(14, 'processing', 'Packing your order', 1, '2026-11-13 07:09:00'),
+(14, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-13 17:09:00'),
+(14, 'delivered', 'Delivered to customer', 1, '2026-11-14 03:09:00'),
+(15, 'pending', 'Order placed', NULL, '2026-11-13 11:26:00'),
+(15, 'paid', 'Payment received (Airtel Money)', NULL, '2026-11-13 11:32:00'),
+(15, 'processing', 'Packing your order', 1, '2026-11-14 07:26:00'),
+(15, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-14 17:26:00'),
+(15, 'delivered', 'Delivered to customer', 1, '2026-11-15 03:26:00'),
+(16, 'pending', 'Order placed', NULL, '2026-11-14 15:25:00'),
+(16, 'paid', 'Payment received (TNM Mpamba)', NULL, '2026-11-14 15:31:00'),
+(16, 'processing', 'Packing your order', 1, '2026-11-15 11:25:00'),
+(16, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-15 21:25:00'),
+(16, 'delivered', 'Delivered to customer', 1, '2026-11-16 07:25:00'),
+(17, 'pending', 'Order placed', NULL, '2026-11-14 14:38:00'),
+(17, 'cancelled', 'Cancelled at customer request', NULL, '2026-11-14 14:44:00'),
+(18, 'pending', 'Order placed', NULL, '2026-11-14 14:39:00'),
+(18, 'paid', 'Payment received (TNM Mpamba)', NULL, '2026-11-14 14:45:00'),
+(18, 'processing', 'Packing your order', 1, '2026-11-15 10:39:00'),
+(18, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-15 20:39:00'),
+(18, 'delivered', 'Delivered to customer', 1, '2026-11-16 06:39:00'),
+(19, 'pending', 'Order placed', NULL, '2026-11-15 14:38:00'),
+(19, 'paid', 'Payment received (TNM Mpamba)', NULL, '2026-11-15 14:44:00'),
+(19, 'processing', 'Packing your order', 1, '2026-11-16 10:38:00'),
+(19, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-16 20:38:00'),
+(19, 'delivered', 'Delivered to customer', 1, '2026-11-17 06:38:00'),
+(20, 'pending', 'Order placed', NULL, '2026-11-15 11:06:00'),
+(20, 'paid', 'Payment received (Airtel Money)', NULL, '2026-11-15 11:12:00'),
+(20, 'processing', 'Packing your order', 1, '2026-11-16 07:06:00'),
+(20, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-16 17:06:00'),
+(20, 'delivered', 'Delivered to customer', 1, '2026-11-17 03:06:00'),
+(21, 'pending', 'Order placed', NULL, '2026-11-15 11:44:00'),
+(21, 'paid', 'Payment received (TNM Mpamba)', NULL, '2026-11-15 11:50:00'),
+(21, 'processing', 'Packing your order', 1, '2026-11-16 07:44:00'),
+(21, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-16 17:44:00'),
+(21, 'delivered', 'Delivered to customer', 1, '2026-11-17 03:44:00'),
+(22, 'pending', 'Order placed', NULL, '2026-11-17 17:23:00'),
+(22, 'paid', 'Payment received (TNM Mpamba)', NULL, '2026-11-17 17:29:00'),
+(22, 'processing', 'Packing your order', 1, '2026-11-18 13:23:00'),
+(22, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-18 23:23:00'),
+(22, 'delivered', 'Delivered to customer', 1, '2026-11-19 09:23:00'),
+(23, 'pending', 'Order placed', NULL, '2026-11-17 18:51:00'),
+(23, 'paid', 'Payment received (Airtel Money)', NULL, '2026-11-17 18:57:00'),
+(23, 'processing', 'Packing your order', 1, '2026-11-18 14:51:00'),
+(23, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-19 00:51:00'),
+(23, 'delivered', 'Delivered to customer', 1, '2026-11-19 10:51:00'),
+(24, 'pending', 'Order placed', NULL, '2026-11-17 14:46:00'),
+(24, 'paid', 'Payment received (TNM Mpamba)', NULL, '2026-11-17 14:52:00'),
+(24, 'processing', 'Packing your order', 1, '2026-11-18 10:46:00'),
+(24, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-18 20:46:00'),
+(24, 'delivered', 'Delivered to customer', 1, '2026-11-19 06:46:00'),
+(25, 'pending', 'Order placed', NULL, '2026-11-18 16:51:00'),
+(25, 'paid', 'Payment received (Airtel Money)', NULL, '2026-11-18 16:57:00'),
+(25, 'processing', 'Packing your order', 1, '2026-11-19 12:51:00'),
+(25, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-19 22:51:00'),
+(25, 'delivered', 'Delivered to customer', 1, '2026-11-20 08:51:00'),
+(26, 'pending', 'Order placed', NULL, '2026-11-19 18:57:00'),
+(26, 'paid', 'Payment received (TNM Mpamba)', NULL, '2026-11-19 19:03:00'),
+(26, 'processing', 'Packing your order', 1, '2026-11-20 14:57:00'),
+(26, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-21 00:57:00'),
+(26, 'delivered', 'Delivered to customer', 1, '2026-11-21 10:57:00'),
+(27, 'pending', 'Order placed', NULL, '2026-11-20 10:58:00'),
+(27, 'paid', 'Payment received (TNM Mpamba)', NULL, '2026-11-20 11:04:00'),
+(27, 'processing', 'Packing your order', 1, '2026-11-21 06:58:00'),
+(27, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-21 16:58:00'),
+(27, 'delivered', 'Delivered to customer', 1, '2026-11-22 02:58:00'),
+(28, 'pending', 'Order placed', NULL, '2026-11-20 16:25:00'),
+(28, 'paid', 'Payment received (Airtel Money)', NULL, '2026-11-20 16:31:00'),
+(28, 'processing', 'Packing your order', 1, '2026-11-21 12:25:00'),
+(28, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-21 22:25:00'),
+(28, 'delivered', 'Delivered to customer', 1, '2026-11-22 08:25:00'),
+(29, 'pending', 'Order placed', NULL, '2026-11-20 11:37:00'),
+(29, 'paid', 'Payment received (Airtel Money)', NULL, '2026-11-20 11:43:00'),
+(29, 'processing', 'Packing your order', 1, '2026-11-21 07:37:00'),
+(29, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-21 17:37:00'),
+(29, 'delivered', 'Delivered to customer', 1, '2026-11-22 03:37:00'),
+(30, 'pending', 'Order placed', NULL, '2026-11-21 09:00:00'),
+(30, 'paid', 'Payment received (Airtel Money)', NULL, '2026-11-21 09:06:00'),
+(30, 'processing', 'Packing your order', 1, '2026-11-22 05:00:00'),
+(30, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-22 15:00:00'),
+(30, 'delivered', 'Delivered to customer', 1, '2026-11-23 01:00:00'),
+(31, 'pending', 'Order placed', NULL, '2026-11-21 12:01:00'),
+(31, 'paid', 'Payment received (TNM Mpamba)', NULL, '2026-11-21 12:07:00'),
+(31, 'processing', 'Packing your order', 1, '2026-11-22 08:01:00'),
+(31, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-22 18:01:00'),
+(31, 'delivered', 'Delivered to customer', 1, '2026-11-23 04:01:00'),
+(32, 'pending', 'Order placed', NULL, '2026-11-22 09:58:00'),
+(32, 'paid', 'Payment received (Airtel Money)', NULL, '2026-11-22 10:04:00'),
+(32, 'processing', 'Packing your order', 1, '2026-11-23 05:58:00'),
+(32, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-23 15:58:00'),
+(33, 'pending', 'Order placed', NULL, '2026-11-22 17:32:00'),
+(33, 'paid', 'Payment received (Airtel Money)', NULL, '2026-11-22 17:38:00'),
+(33, 'processing', 'Packing your order', 1, '2026-11-23 13:32:00'),
+(33, 'out_for_delivery', 'Driver is on the way', 1, '2026-11-23 23:32:00'),
+(34, 'pending', 'Order placed', NULL, '2026-11-24 11:30:00'),
+(34, 'paid', 'Payment received (TNM Mpamba)', NULL, '2026-11-24 11:36:00'),
+(34, 'processing', 'Packing your order', 1, '2026-11-25 07:30:00'),
+(35, 'pending', 'Order placed', NULL, '2026-11-25 10:56:00'),
+(35, 'paid', 'Payment received (TNM Mpamba)', NULL, '2026-11-25 11:02:00'),
+(36, 'pending', 'Order placed', NULL, '2026-11-25 17:28:00'),
+(36, 'paid', 'Payment received (TNM Mpamba)', NULL, '2026-11-25 17:34:00'),
+(37, 'pending', 'Order placed', NULL, '2026-11-26 13:28:00'),
+(37, 'paid', 'Payment received (TNM Mpamba)', NULL, '2026-11-26 13:34:00'),
+(38, 'pending', 'Order placed', NULL, '2026-11-26 16:20:00'),
+(38, 'paid', 'Payment received (TNM Mpamba)', NULL, '2026-11-26 16:26:00');
+
+INSERT INTO reviews (product_id, user_id, rating, comment, created_at) VALUES
+(1, 2, 5, 'Very fresh, delivered the same afternoon. Will order again!', '2026-11-20 12:00:00'),
+(1, 3, 4, 'Good tomatoes, one or two were a bit soft.', '2026-11-21 12:00:00'),
+(21, 2, 5, 'Best honey I have bought in Lilongwe.', '2026-11-22 12:00:00'),
+(21, 4, 5, 'Pure and thick. My children love it.', '2026-11-23 12:00:00'),
+(9, 5, 4, 'Sweet bananas, nicely packed.', '2026-11-24 12:00:00'),
+(15, 3, 5, 'Clean maize, no stones. Good price.', '2026-11-25 12:00:00'),
+(24, 4, 4, 'Eggs arrived safely, none broken.', '2026-11-26 12:00:00'),
+(10, 2, 5, 'Lovely mangoes!', '2026-11-20 12:00:00');
+
+INSERT INTO wishlist (user_id, product_id) VALUES (2, 17), (2, 22);
