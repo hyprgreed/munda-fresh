@@ -44,7 +44,8 @@
     const btn = form.querySelector("button");
     btn.disabled = true;
     try {
-      const data = await postForm(form.action, new FormData(form));
+      // getAttribute, because form.action is hidden by the <input name="action"> field
+      const data = await postForm(form.getAttribute("action"), new FormData(form));
       toast(data.message, data.success);
       const badge = document.getElementById("cart-count");
       if (badge && typeof data.cart_count === "number") {

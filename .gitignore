@@ -1,0 +1,5 @@
+storage/mail_outbox/*.html
+uploads/products/*
+!uploads/products/.gitkeep
+.DS_Store
+Thumbs.db

@@ -1,0 +1,23 @@
+/* Admin panel layout */
+body.admin { background: #f3f5f3; }
+.admin-topbar { background: var(--mf-green-dark); }
+/* !important because Bootstrap makes .offcanvas-lg transparent on large screens */
+.admin-sidebar { background: #1d2b1e !important; }
+@media (min-width: 992px) {
+  .admin-sidebar { width: 230px; min-height: calc(100vh - 56px); position: sticky; top: 56px; align-self: flex-start; }
+}
+.admin-sidebar .offcanvas-header { color: #fff; }
+.admin-sidebar .nav-link { color: #c8d6c8; display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-left: 3px solid transparent; }
+.admin-sidebar .nav-link:hover { color: #fff; background: rgba(255,255,255,.05); }
+.admin-sidebar .nav-link.active { color: #fff; background: rgba(255,255,255,.08); border-left-color: var(--mf-gold); }
+.admin-main { min-width: 0; }
+.stat-card { border: 0; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
+.stat-card .stat-icon { width: 46px; height: 46px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; }
+.admin .table { background: #fff; }
+.thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; }
+.bar-chart { display: flex; align-items: flex-end; gap: 4px; height: 220px; padding-top: 10px; border-bottom: 1px solid #ccc; overflow-x: auto; }
+.bar-chart .bar { flex: 1 0 18px; background: var(--mf-green); border-radius: 4px 4px 0 0; position: relative; min-height: 2px; }
+.bar-chart .bar:hover { background: var(--mf-gold); }
+.bar-labels { display: flex; gap: 4px; overflow-x: auto; }
+.bar-labels span { flex: 1 0 18px; font-size: .65rem; text-align: center; color: #666; }
+.email-frame { width: 100%; height: 560px; border: 1px solid #ddd; border-radius: 8px; background: #fff; }

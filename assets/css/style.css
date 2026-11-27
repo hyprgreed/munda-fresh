@@ -60,7 +60,7 @@ body { background: var(--mf-cream); }
 .star-input { display: inline-flex; flex-direction: row-reverse; border: 0; padding: 0; }
 .star-input legend { float: none; width: 100%; }
 .star-input input { position: absolute; opacity: 0; }
-.star-input label { font-size: 1.6rem; color: #ccc; cursor: pointer; padding: 0 2px; }
+.star-input label { font-size: 1.6rem; color: #ccc; cursor: pointer; padding: 0 2px; min-width: 1.8rem; min-height: 1.8rem; display: inline-block; }
 .star-input input:checked ~ label, .star-input label:hover, .star-input label:hover ~ label { color: #e0a800; }
 .star-input input:focus-visible + label { outline: 2px solid var(--mf-green); border-radius: 4px; }
 
