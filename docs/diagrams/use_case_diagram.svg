@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="960" viewBox="0 0 1400 960" font-family="Helvetica, Arial, sans-serif">
+<rect width="100%" height="100%" fill="white"/>
+<defs><marker id="tri" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto"><path d="M0,0 L13,7 L0,14 z" fill="white" stroke="#333"/></marker>
+<marker id="vee" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto"><path d="M0,0 L11,6 L0,12" fill="none" stroke="#333" stroke-width="1.5"/></marker></defs>
+<rect x="250" y="30" width="900" height="910" rx="18" fill="#fbfdfb" stroke="#2f7d32" stroke-width="3"/>
+<text x="700" y="62" text-anchor="middle" font-size="22" font-weight="bold" fill="#1f5a22">Munda Fresh e-commerce system</text>
+<line x1="140" y1="210" x2="305" y2="100" stroke="#555" stroke-width="1.3"/>
+<line x1="140" y1="210" x2="305" y2="160" stroke="#555" stroke-width="1.3"/>
+<line x1="140" y1="210" x2="305" y2="220" stroke="#555" stroke-width="1.3"/>
+<line x1="140" y1="210" x2="305" y2="280" stroke="#555" stroke-width="1.3"/>
+<line x1="140" y1="210" x2="305" y2="340" stroke="#555" stroke-width="1.3"/>
+<line x1="140" y1="210" x2="305" y2="400" stroke="#555" stroke-width="1.3"/>
+<line x1="140" y1="210" x2="305" y2="460" stroke="#555" stroke-width="1.3"/>
+<line x1="140" y1="660" x2="305" y2="520" stroke="#555" stroke-width="1.3"/>
+<line x1="140" y1="660" x2="305" y2="580" stroke="#555" stroke-width="1.3"/>
+<line x1="140" y1="660" x2="305" y2="640" stroke="#555" stroke-width="1.3"/>
+<line x1="140" y1="660" x2="305" y2="700" stroke="#555" stroke-width="1.3"/>
+<line x1="140" y1="660" x2="305" y2="760" stroke="#555" stroke-width="1.3"/>
+<line x1="140" y1="660" x2="305" y2="820" stroke="#555" stroke-width="1.3"/>
+<line x1="140" y1="660" x2="305" y2="880" stroke="#555" stroke-width="1.3"/>
+<line x1="1095" y1="100" x2="1260" y2="290" stroke="#555" stroke-width="1.3"/>
+<line x1="1095" y1="160" x2="1260" y2="290" stroke="#555" stroke-width="1.3"/>
+<line x1="1095" y1="220" x2="1260" y2="290" stroke="#555" stroke-width="1.3"/>
+<line x1="1095" y1="280" x2="1260" y2="290" stroke="#555" stroke-width="1.3"/>
+<line x1="1095" y1="340" x2="1260" y2="290" stroke="#555" stroke-width="1.3"/>
+<line x1="1095" y1="400" x2="1260" y2="290" stroke="#555" stroke-width="1.3"/>
+<line x1="1095" y1="460" x2="1260" y2="290" stroke="#555" stroke-width="1.3"/>
+<line x1="1095" y1="520" x2="1260" y2="290" stroke="#555" stroke-width="1.3"/>
+<line x1="1095" y1="580" x2="1260" y2="290" stroke="#555" stroke-width="1.3"/>
+<line x1="1095" y1="820" x2="1260" y2="780" stroke="#555" stroke-width="1.3"/>
+<line x1="635" y1="580" x2="762" y2="814" stroke="#333" stroke-width="1.5" stroke-dasharray="7,5" marker-end="url(#vee)"/>
+<text x="708.5" y="692.0" font-size="14" font-style="italic" text-anchor="middle">«include»</text>
+<line x1="110" y1="614" x2="110" y2="320" stroke="#333" stroke-width="1.6" marker-end="url(#tri)"/>
+<text x="120" y="470.0" font-size="13" font-style="italic">is a</text>
+<ellipse cx="470" cy="100" rx="165.0" ry="24" fill="#eef6ee" stroke="#2f7d32" stroke-width="1.6"/>
+<text x="470" y="105" text-anchor="middle" font-size="15">Browse catalogue &amp; categories</text>
+<ellipse cx="470" cy="160" rx="165.0" ry="24" fill="#eef6ee" stroke="#2f7d32" stroke-width="1.6"/>
+<text x="470" y="165" text-anchor="middle" font-size="15">Search &amp; filter products</text>
+<ellipse cx="470" cy="220" rx="165.0" ry="24" fill="#eef6ee" stroke="#2f7d32" stroke-width="1.6"/>
+<text x="470" y="225" text-anchor="middle" font-size="15">View product details &amp; reviews</text>
+<ellipse cx="470" cy="280" rx="165.0" ry="24" fill="#eef6ee" stroke="#2f7d32" stroke-width="1.6"/>
+<text x="470" y="285" text-anchor="middle" font-size="15">Manage shopping cart</text>
+<ellipse cx="470" cy="340" rx="165.0" ry="24" fill="#eef6ee" stroke="#2f7d32" stroke-width="1.6"/>
+<text x="470" y="345" text-anchor="middle" font-size="15">Register an account</text>
+<ellipse cx="470" cy="400" rx="165.0" ry="24" fill="#eef6ee" stroke="#2f7d32" stroke-width="1.6"/>
+<text x="470" y="405" text-anchor="middle" font-size="15">Reset forgotten password</text>
+<ellipse cx="470" cy="460" rx="165.0" ry="24" fill="#eef6ee" stroke="#2f7d32" stroke-width="1.6"/>
+<text x="470" y="465" text-anchor="middle" font-size="15">Switch display currency</text>
+<ellipse cx="470" cy="520" rx="165.0" ry="24" fill="#eef6ee" stroke="#2f7d32" stroke-width="1.6"/>
+<text x="470" y="525" text-anchor="middle" font-size="15">Log in / log out</text>
+<ellipse cx="470" cy="580" rx="165.0" ry="24" fill="#eef6ee" stroke="#2f7d32" stroke-width="1.6"/>
+<text x="470" y="585" text-anchor="middle" font-size="15">Check out with delivery details</text>
+<ellipse cx="470" cy="640" rx="165.0" ry="24" fill="#eef6ee" stroke="#2f7d32" stroke-width="1.6"/>
+<text x="470" y="645" text-anchor="middle" font-size="15">Apply coupon code</text>
+<ellipse cx="470" cy="700" rx="165.0" ry="24" fill="#eef6ee" stroke="#2f7d32" stroke-width="1.6"/>
+<text x="470" y="705" text-anchor="middle" font-size="15">View order history &amp; track order</text>
+<ellipse cx="470" cy="760" rx="165.0" ry="24" fill="#eef6ee" stroke="#2f7d32" stroke-width="1.6"/>
+<text x="470" y="765" text-anchor="middle" font-size="15">Review &amp; rate a product</text>
+<ellipse cx="470" cy="820" rx="165.0" ry="24" fill="#eef6ee" stroke="#2f7d32" stroke-width="1.6"/>
+<text x="470" y="825" text-anchor="middle" font-size="15">Manage wishlist</text>
+<ellipse cx="470" cy="880" rx="165.0" ry="24" fill="#eef6ee" stroke="#2f7d32" stroke-width="1.6"/>
+<text x="470" y="885" text-anchor="middle" font-size="15">Cancel unpaid order</text>
+<ellipse cx="930" cy="100" rx="165.0" ry="24" fill="#eef6ee" stroke="#2f7d32" stroke-width="1.6"/>
+<text x="930" y="105" text-anchor="middle" font-size="15">Log in to admin panel</text>
+<ellipse cx="930" cy="160" rx="165.0" ry="24" fill="#eef6ee" stroke="#2f7d32" stroke-width="1.6"/>
+<text x="930" y="165" text-anchor="middle" font-size="15">Manage products (add/edit/delete)</text>
+<ellipse cx="930" cy="220" rx="165.0" ry="24" fill="#eef6ee" stroke="#2f7d32" stroke-width="1.6"/>
+<text x="930" y="225" text-anchor="middle" font-size="15">Manage categories</text>
+<ellipse cx="930" cy="280" rx="165.0" ry="24" fill="#eef6ee" stroke="#2f7d32" stroke-width="1.6"/>
+<text x="930" y="285" text-anchor="middle" font-size="15">View &amp; update order status</text>
+<ellipse cx="930" cy="340" rx="165.0" ry="24" fill="#eef6ee" stroke="#2f7d32" stroke-width="1.6"/>
+<text x="930" y="345" text-anchor="middle" font-size="15">View registered customers</text>
+<ellipse cx="930" cy="400" rx="165.0" ry="24" fill="#eef6ee" stroke="#2f7d32" stroke-width="1.6"/>
+<text x="930" y="405" text-anchor="middle" font-size="15">View sales report</text>
+<ellipse cx="930" cy="460" rx="165.0" ry="24" fill="#eef6ee" stroke="#2f7d32" stroke-width="1.6"/>
+<text x="930" y="465" text-anchor="middle" font-size="15">Manage coupons</text>
+<ellipse cx="930" cy="520" rx="165.0" ry="24" fill="#eef6ee" stroke="#2f7d32" stroke-width="1.6"/>
+<text x="930" y="525" text-anchor="middle" font-size="15">View stock alerts</text>
+<ellipse cx="930" cy="580" rx="165.0" ry="24" fill="#eef6ee" stroke="#2f7d32" stroke-width="1.6"/>
+<text x="930" y="585" text-anchor="middle" font-size="15">Read email outbox</text>
+<ellipse cx="930" cy="820" rx="165.0" ry="24" fill="#eef6ee" stroke="#2f7d32" stroke-width="1.6"/>
+<text x="930" y="825" text-anchor="middle" font-size="15">Pay with mobile money (simulated)</text>
+<g stroke="#222" stroke-width="3" fill="none"><circle cx="110" cy="170" r="14"/><line x1="110" y1="184" x2="110" y2="222"/><line x1="86" y1="198" x2="134" y2="198"/><line x1="110" y1="222" x2="90" y2="254"/><line x1="110" y1="222" x2="130" y2="254"/></g>
+<text x="110" y="278" text-anchor="middle" font-size="17" font-weight="bold">Guest</text>
+<text x="110" y="297" text-anchor="middle" font-size="17" font-weight="bold">(visitor)</text>
+<g stroke="#222" stroke-width="3" fill="none"><circle cx="110" cy="620" r="14"/><line x1="110" y1="634" x2="110" y2="672"/><line x1="86" y1="648" x2="134" y2="648"/><line x1="110" y1="672" x2="90" y2="704"/><line x1="110" y1="672" x2="130" y2="704"/></g>
+<text x="110" y="728" text-anchor="middle" font-size="17" font-weight="bold">Customer</text>
+<g stroke="#222" stroke-width="3" fill="none"><circle cx="1290" cy="250" r="14"/><line x1="1290" y1="264" x2="1290" y2="302"/><line x1="1266" y1="278" x2="1314" y2="278"/><line x1="1290" y1="302" x2="1270" y2="334"/><line x1="1290" y1="302" x2="1310" y2="334"/></g>
+<text x="1290" y="358" text-anchor="middle" font-size="17" font-weight="bold">Administrator</text>
+<g stroke="#222" stroke-width="3" fill="none"><circle cx="1290" cy="740" r="14"/><line x1="1290" y1="754" x2="1290" y2="792"/><line x1="1266" y1="768" x2="1314" y2="768"/><line x1="1290" y1="792" x2="1270" y2="824"/><line x1="1290" y1="792" x2="1310" y2="824"/></g>
+<text x="1290" y="848" text-anchor="middle" font-size="17" font-weight="bold">Mobile money</text>
+<text x="1290" y="867" text-anchor="middle" font-size="17" font-weight="bold">service</text>
+</svg>

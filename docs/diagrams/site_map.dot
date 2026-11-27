@@ -1,0 +1,24 @@
+digraph S {
+  rankdir=TB; nodesep=0.18; ranksep=0.55; fontname="Helvetica"; bgcolor=white; splines=ortho;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#eef6ee", color="#2f7d32", penwidth=1.3, margin="0.15,0.06"];
+  edge [color="#555555", arrowhead=none];
+  home [label="Home\nindex.php", fillcolor="#2f7d32", fontcolor=white, fontsize=13];
+  subgraph cluster_c { label="Customer area (public)"; style="rounded,dashed"; color="#2f7d32"; fontsize=12;
+    shop [label="Shop / catalogue\nshop.php\n(search, filter, sort)"]; product [label="Product details\nproduct.php\n(reviews)"];
+    cart [label="Cart\ncart.php\n(coupon)"]; checkout [label="Checkout*\ncheckout.php"]; payment [label="Payment*\npayment.php\n(simulated)"]; confirm [label="Order confirmation*\norder_confirmation.php"];
+    register [label="Register\nregister.php"]; login [label="Log in\nlogin.php"]; forgot [label="Forgot password\nforgot_password.php"]; reset [label="Reset password\nreset_password.php"];
+    orders [label="My orders*\norders.php"]; order [label="Order tracking*\norder.php"]; wishlist [label="Wishlist*\nwishlist.php"]; account [label="My account*\naccount.php"];
+  }
+  subgraph cluster_a { label="Admin area (admin role only)"; style="rounded,dashed"; color="#b26a00"; fontsize=12;
+    node [fillcolor="#fff4e0", color="#b26a00"];
+    alogin [label="Admin login\nadmin/login.php"]; dash [label="Dashboard\nadmin/index.php\n(stock alerts)"];
+    aorders [label="Orders\nadmin/orders.php"]; aorder [label="Order details\n& status update\nadmin/order.php"];
+    aprod [label="Products\nadmin/products.php"]; aform [label="Add / edit product\nadmin/product_form.php"];
+    acat [label="Categories\nadmin/categories.php"]; acust [label="Customers\nadmin/customers.php"]; arep [label="Sales report\nadmin/reports.php\n(CSV export)"]; acoup [label="Coupons\nadmin/coupons.php"]; aout [label="Email outbox\nadmin/outbox.php"];
+  }
+  home -> {shop cart login register};
+  shop -> product; cart -> checkout -> payment -> confirm; login -> forgot -> reset;
+  login -> {orders wishlist account}; orders -> order;
+  home -> alogin [style=dashed]; alogin -> dash; dash -> {aorders aprod acat acust arep acoup aout}; aorders -> aorder; aprod -> aform;
+  legend [shape=note, fillcolor=white, color="#999999", label="* login required\nAll pages share the same\nheader (search, categories,\ncart, currency) and footer", fontsize=10];
+}

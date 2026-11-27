@@ -3,3 +3,6 @@ uploads/products/*
 !uploads/products/.gitkeep
 .DS_Store
 Thumbs.db
+tests/screenshots/
+tests/evil.php.png
+__pycache__/
