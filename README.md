@@ -1,9 +1,5 @@
 # Munda Fresh – Farm-Produce E-Commerce Website
 
-**Student:** Kumbukani Harawa  
-**Course project:** Design and Develop an E-Commerce Website  
-**Repository:** https://github.com/hyprgreed/munda-fresh
-
 Munda Fresh ("munda" means farm or garden in Chichewa) is an online shop for a small farm-produce seller in Lilongwe, Malawi. Customers can browse fresh vegetables, fruit, grains, honey and eggs, pay with (simulated) Airtel Money or TNM Mpamba, and track their delivery. The owner manages products, orders, customers and sales from an admin panel.
 
 ## Features
